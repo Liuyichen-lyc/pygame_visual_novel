@@ -1,0 +1,66 @@
+[
+    {
+        "speaker": "穹",
+        "dialogue": "开学第一天，新的学习生活！",
+        "char_image": "assets/char/char_cealus_school.png",
+        "char_pos": "left"
+    },
+    {
+        "speaker": "白厄",
+        "dialogue": "你好啊，搭档！我是你本学期的第一个对话角色！",
+        "char_image": "assets/char/char_phainon_happy.png",
+        "char_pos": "right"
+    },
+    {
+        "speaker": "穹",
+        "dialogue": "？（什么情况！角色？我不是在学校吗……难道是假期游戏玩多了？）",
+        "char_image": "assets/char/char_cealus_school_surprised.png",
+        "char_pos": "left"
+    },
+    {
+        "speaker": "穹",
+        "dialogue": "（掐自己一下，好痛！不是幻觉……但是“第一个对话角色”什么的，莫名有点耳熟，）",
+        "char_image": "assets/char/char_cealus_school_surprised.png",
+        "char_pos": "left"
+    },
+    {
+        "speaker": "穹",
+        "dialogue": "（潜意识里好像有个声音说这样的人很重要，但是大家都是学生而已……）",
+        "char_image": "assets/char/char_cealus_school_surprised.png",
+        "char_pos": "left"
+    },
+    {
+        "speaker": "穹",
+        "dialogue": "（算了，不管了，应该单纯只是……）",
+        "char_image": "assets/char/char_cealus_school_surprised.png",
+        "char_pos": "left"
+    },
+    {
+        "speaker": "穹",
+        "dialogue": "搭档，中二病犯了？",
+        "char_image": "assets/char/char_cealus_school_embarrassed.png",
+        "char_pos": "left"
+    },
+    {
+        "speaker": "白厄",
+        "dialogue": "诶嘿，毕竟这场景很符合校园RPG的开局嘛",
+        "char_image": "assets/char/char_phainon_embarrassed.png",
+        "char_pos": "right"
+    },
+    {
+    "speaker": "穹",
+    "dialogue": "这是CG",
+    "char_image": "",
+    "char_pos": "left",
+    "cg_image": "assets/cg/cg_test.jpg",
+    "cg_mode": "fullscreen"
+   },
+    {
+    "speaker": "穹",
+    "dialogue": "这还是CG",
+    "char_image": "",
+    "char_pos": "left",
+    "cg_image": "assets/cg/cg_test1.jpg",
+    "cg_mode": "fullscreen"
+  }
+]

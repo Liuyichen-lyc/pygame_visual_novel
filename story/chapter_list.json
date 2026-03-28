@@ -1,0 +1,23 @@
+[
+    {
+        "chapter_id": "chapter1",
+        "chapter_name": "学校还是RPG",
+        "file_path": "story/chapter_1.json",
+        "bgm_path": "assets/bgm/test.mp3",
+        "bgm_volume": 0.45
+    },
+    {
+        "chapter_id": "prologue",
+        "chapter_name": "标题",
+        "file_path": "story/prologue.json",
+        "bgm_path": "assets/bgm/prologue.mp3",
+        "bgm_volume": 0.5
+    },
+    {
+        "chapter_id": "chapter2",
+        "chapter_name": "？",
+        "file_path": "story/chapter_2.json",
+        "bgm_path": "assets/bgm/chapter2.mp3",
+        "bgm_volume": 0.55
+    }
+]

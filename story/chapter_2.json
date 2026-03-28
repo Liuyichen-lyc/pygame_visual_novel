@@ -1,0 +1,32 @@
+[
+  {
+        "speaker": "穹",
+        "dialogue": "那刻夏同学！你会帮我的对不对？",
+        "char_image": "assets/char/char_cealus_school.png",
+        "char_pos": "left"
+  },
+  {
+        "speaker": "那刻夏",
+        "dialogue": "什么事？",
+        "char_image": "assets/char/char_anaxa_pleased.png",
+        "char_pos": "right"
+  },
+  {
+        "speaker": "穹",
+        "dialogue": "到底怎么才能学会物理啊……",
+        "char_image": "assets/char/char_cealus_school.png",
+        "char_pos": "left"
+  },
+  {
+        "speaker": "那刻夏",
+        "dialogue": "简单，你只需要像我一样，多玩崩坏星穹铁道就行了，言尽于此",
+        "char_image": "assets/char/char_anaxa_pleased.png",
+        "char_pos": "right"
+  },
+  {
+        "speaker": "那刻夏",
+        "dialogue": "简单，你只需要像我一样，多玩崩坏星穹铁道就行了，言尽于此",
+        "char_image": "assets/char/char_anaxa_pleased.png",
+        "char_pos": "right"
+  }
+]

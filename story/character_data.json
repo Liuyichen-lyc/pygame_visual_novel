@@ -1,0 +1,30 @@
+{
+  "characters": [
+    {
+      "name": "穹",
+      "image": "assets/char/cealus.png",
+      "intro": "这是一段简介",
+      "color": [243, 210, 122]
+    },
+    {
+      "name": "白厄",
+      "image": "assets/char/phainon.png",
+      "intro": "这是二段简介",
+      "color": [100, 149, 237]
+    },
+    {
+      "name": "那刻夏",
+      "image": "assets/char/anaxa.png",
+      "intro": "这是三段简介",
+      "color": [255, 105, 180]
+    }
+  ],
+  "config": {
+    "bg_path": "assets/bg/char_intro_bg.jpg",
+    "char_image_width_ratio": 0.4,
+    "char_name_font_ratio": 0.08,
+    "char_intro_font_ratio": 0.04,
+    "slide_arrow_size_ratio": 0.08,
+    "slide_hint_font_ratio": 0.03
+  }
+}
