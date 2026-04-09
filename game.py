@@ -6,6 +6,26 @@ import json
 
 #os.environ['SDL_VIDEO_WINDOW_POS'] = 'center'
 
+# 转场效果函数
+def fade_out(screen, speed=4):
+    fade_surface = pygame.Surface(screen.get_size())
+    fade_surface.fill((0, 0, 0))
+    for alpha in range(0, 255, speed):
+        fade_surface.set_alpha(alpha)
+        screen.blit(fade_surface, (0, 0))
+        pygame.display.flip()
+        pygame.time.delay(15)
+
+def fade_in(screen, bg, speed=4):
+    fade_surface = pygame.Surface(screen.get_size())
+    fade_surface.fill((0, 0, 0))
+    for alpha in range(255, 0, -speed):
+        screen.blit(bg, (0, 0))
+        fade_surface.set_alpha(alpha)
+        screen.blit(fade_surface, (0, 0))
+        pygame.display.flip()
+        pygame.time.delay(15)
+
 def get_resource_path(relative_path):
     """获取资源的绝对路径，兼容开发环境和打包后环境"""
     if hasattr(sys, '_MEIPASS'):
@@ -195,7 +215,7 @@ class GameScene:
         self.space_pressed = False
 
         # 角色配置（TODO: 替换为你的游戏角色名）
-        self.main_chars = ["穹", "白厄","那刻夏"]  # 核心角色列表
+        self.main_chars = ["穹", "白厄","那刻夏","星期日","知更鸟"]  # 核心角色列表
         self.char_shown = {char: False for char in self.main_chars}  # 是否首次显示
         self.char_cache = {}  # 立绘缓存
 
@@ -203,6 +223,8 @@ class GameScene:
         self.current_cg_image = None  # 当前显示的CG图片
         self.cg_raw = None  # CG原始图片（用于缩放）
         self.show_cg = False  # 是否显示CG
+
+        self.current_bg_image = None
 
         # 打字机效果状态
         self.current_display_text = ""
@@ -250,6 +272,13 @@ class GameScene:
         self.nickname_set = False
         self.welcome_scene = False
         self.load_nickname()
+
+        # 对话历史
+        self.dialogue_history = []
+        # 历史面板是否打开
+        self.show_history = False
+        # 历史面板滚动条位置
+        self.history_scroll = 0
 
     # ---------------------- 通用图片处理方法（核心修复缩放） ----------------------
     def _load_raw_image(self, path):
@@ -695,6 +724,7 @@ class GameScene:
         tip = self.hint_font.render("点击任意键继续", True, (100,100,100))
         tip_rect = tip.get_rect(center=(self.screen_width // 2, self.screen_height - 40))
         screen.blit(tip, tip_rect)
+
     def _draw_main_menu(self):
         """修复按钮重叠问题，加大间距，清晰区分点击区域"""
         # 背景
@@ -1078,7 +1108,10 @@ class GameScene:
     def _draw_story(self):
         """绘制剧情界面"""
         # 背景
-        if self.bg_image:
+        # 优先显示章节内切换的背景
+        if self.current_bg_image:
+            screen.blit(self.current_bg_image, (0, 0))
+        elif self.bg_image:
             screen.blit(self.bg_image, (0, 0))
         else:
             screen.fill(WHITE)
@@ -1478,13 +1511,55 @@ class GameScene:
         self.is_text_complete = False
 
     def _next_story(self):
-        """推进剧情"""
+        """推进剧情 + 场景切换 + 转场效果"""
+        # if current_chapter_story and self.current_story_idx < len(current_chapter_story):
+        #     current = current_chapter_story[self.current_story_idx]
+        #     self.dialogue_history.append({
+        #         "speaker": current["speaker"],
+        #         "text": current["dialogue"]
+        #     })
         if self.current_story_idx < len(current_chapter_story) - 1:
             self.current_story_idx += 1
             self._update_char_shown_status()
             self.reset_typer()
             current = current_chapter_story[self.current_story_idx]
-            self._load_cg(current.get("cg_image", ""))
+
+            # ======================
+            # 核心：章节内切换背景 + 转场
+            # ======================
+            if "bg" in current:
+                bg_path = current["bg"]
+                full_path = get_resource_path(bg_path)
+                raw_bg = self._load_raw_image(full_path)
+                if raw_bg:
+                    # 转场淡出
+                    fade_out(screen)
+
+                    # 加载新背景
+                    self.current_bg_image = self._scale_image(
+                        raw_bg, self.screen_width, self.screen_height
+                    )
+
+                    # 转场淡入
+                    fade_in(screen, self.current_bg_image)
+
+            new_cg = current.get("cg_image", "").strip()
+
+            if new_cg:
+                # 有新CG → 先淡出再换新CG淡入
+                fade_out(screen)
+                self._load_cg(new_cg)
+                fade_in(screen, self.current_cg_image)
+            else:
+                # 没写CG → 保留上一张，不做转场
+                pass
+            # ======================
+            # 剧情中途切换BGM
+            # ======================
+            if "bgm" in current:
+                bgm_path = get_resource_path(current["bgm"])
+                bgm_vol = current.get("bgm_volume", 0.5)
+                self.play_bgm(bgm_path, bgm_vol)
         else:
             # 章节结束返回目录
             self.stop_bgm()
@@ -1496,7 +1571,6 @@ class GameScene:
             self.current_cg_image = None
             self.cg_raw = None
             self.play_bgm(MENU_BGM_PATH, MENU_BGM_VOLUME)
-
     # ---------------------- 主循环 ----------------------
     def run(self):
         """游戏主循环"""
@@ -1506,20 +1580,33 @@ class GameScene:
         running = True
         while running:
             clock.tick(FPS)
+            surf = pygame.display.get_surface()  # 统一获取画布，全局只用这一个
 
-            # 事件处理
+            # ======================
+            # 【1】事件处理
+            # ======================
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
+
+                # 窗口大小变化
                 elif event.type == pygame.VIDEORESIZE:
                     self.handle_window_resize(event.w, event.h)
-                    screen = pygame.display.set_mode((event.w, event.h), pygame.RESIZABLE)
 
-                # ==============================================
-                # 昵称输入（独立、最优先处理，修复核心）
-                # ==============================================
+                # F11 全屏切换
+                if event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_F11:
+                        if surf.get_flags() & pygame.FULLSCREEN:
+                            pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.RESIZABLE)
+                        else:
+                            pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+                        self.handle_window_resize(pygame.display.get_window_size()[0],
+                                                  pygame.display.get_window_size()[1])
+
+                # ======================
+                # 昵称输入专用事件
+                # ======================
                 if self.current_scene == "nick_input":
-                    # 功能键
                     if event.type == pygame.KEYDOWN:
                         if event.key == pygame.K_ESCAPE:
                             self.current_scene = "menu"
@@ -1531,63 +1618,55 @@ class GameScene:
                         elif event.key == pygame.K_BACKSPACE:
                             self.nickname = self.nickname[:-1]
 
-                    # ✅【修复版】同时兼容中文 + 英文，所有系统都能用
                     if event.type == pygame.TEXTINPUT:
-                        print("收到输入：", event.text)  # 你可以删掉，我用来调试
                         if len(self.nickname) < 8:
                             self.nickname += event.text
-
                     continue
 
-                # ==============================================
-                # 全局键盘事件（ESC、F11）
-                # ==============================================
-                if event.type == pygame.KEYDOWN:
-                    if event.key == pygame.K_ESCAPE:
-                        if self.current_scene == "story" and not self.settings_scene:
-                            self.current_scene = "chapter_list"
-                            self.stop_bgm()
-                            self.play_bgm(MENU_BGM_PATH, MENU_BGM_VOLUME)
-                            self.char_shown = {char: False for char in self.main_chars}
-                            self.reset_typer()
-                            self.char_cache.clear()
-                        else:
-                            running = False
-
-                    if event.key == pygame.K_F11:
-                        if screen.get_flags() & pygame.FULLSCREEN:
-                            screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.RESIZABLE)
-                        else:
-                            screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
-                        self.handle_window_resize(screen.get_width(), screen.get_height())
-
-                # --------------------------
-                # 【关键修复】欢迎界面打开时，直接跳过所有后续事件！
-                # --------------------------
+                # ======================
+                # 欢迎界面：点击关闭
+                # ======================
                 if self.welcome_scene:
-                    # 只响应“点击关闭欢迎页”
                     if event.type == pygame.MOUSEBUTTONDOWN:
                         self.welcome_scene = False
                         self.current_scene = "main_menu"
-                    # 直接跳过所有其他点击、按钮事件
                     continue
 
-                # --------------------------
-                # 设置按钮点击
-                # --------------------------
+                # ======================
+                # 滚轮：控制历史面板滚动
+                # ======================
+                if event.type == pygame.MOUSEWHEEL:
+                    if self.show_history and self.current_scene == "story":
+                        self.history_scroll -= event.y * 30
+
+                # ======================
+                # 鼠标点击事件
+                # ======================
                 if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                    mouse_pos = pygame.mouse.get_pos()
-                    settings_rect = pygame.Rect(
-                        self.screen_width - SETTINGS_BUTTON_SIZE - 10,
-                        10,
-                        SETTINGS_BUTTON_SIZE,
-                        SETTINGS_BUTTON_SIZE
-                    )
+                    mouse_pos = event.pos
+
+                    # 设置按钮
+                    settings_rect = pygame.Rect(self.screen_width - SETTINGS_BUTTON_SIZE - 10, 10, SETTINGS_BUTTON_SIZE,
+                                                SETTINGS_BUTTON_SIZE)
                     if settings_rect.collidepoint(mouse_pos):
                         self.last_scene = self.current_scene
                         self.settings_scene = True
                         continue
 
+                    # 剧情页：历史按钮点击
+                    if self.current_scene == "story":
+                        history_btn_rect = pygame.Rect(20, 20, 80, 80)
+                        if history_btn_rect.collidepoint(mouse_pos):
+                            self.show_history = not self.show_history
+                            self.history_scroll = 0
+                            continue
+
+                    # 打开历史时：点击任意位置关闭
+                    if self.show_history and self.current_scene == "story":
+                        self.show_history = False
+                        continue
+
+                    # 非设置界面：处理各场景点击
                     if not self.settings_scene:
                         if self.current_scene == "menu":
                             self._handle_menu_click(mouse_pos)
@@ -1596,146 +1675,52 @@ class GameScene:
                         elif self.current_scene == "chapter_list":
                             self._handle_chapter_list_click(mouse_pos)
 
-                # --------------------------
+                # ======================
                 # 设置界面交互
-                # --------------------------
+                # ======================
                 if self.settings_scene:
-                    if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                        mouse_pos = event.pos
-                        panel_width = int(self.screen_width * 0.5)
-                        panel_height = int(self.screen_height * 0.6)
-                        panel_rect = pygame.Rect(
-                            self.screen_width // 2 - panel_width // 2,
-                            self.screen_height // 2 - panel_height // 2,
-                            panel_width,
-                            panel_height
-                        )
+                    self._handle_settings_event(event)
+                    continue
 
-                        text_placeholder_width = int(panel_width * 0.25)
-                        text_placeholder_x = panel_rect.x + panel_width * 0.1
-                        slider_height = int(panel_height * 0.025)
-                        slider_width = int(panel_width * 0.4)
-                        slider_start_x = text_placeholder_x + text_placeholder_width + 20
-                        slider_bg_rect = pygame.Rect(
-                            slider_start_x,
-                            panel_rect.y + panel_height * 0.3 - slider_height // 2,
-                            slider_width,
-                            slider_height
-                        )
-                        if slider_bg_rect.collidepoint(mouse_pos):
-                            self.slider_held = True
-                            new_volume = (mouse_pos[0] - slider_bg_rect.x) / slider_width
-                            self.bgm_volume = max(0, min(1, new_volume))
-                            self._sync_volume_to_mixer()
-                            if self.bgm_loaded and not self.bgm_mute:
-                                pygame.mixer.music.set_volume(self.bgm_volume)
-
-                        back_btn_width = int(panel_width * 0.3)
-                        back_btn_height = int(panel_height * 0.1)
-                        back_btn_rect = pygame.Rect(
-                            panel_rect.centerx - back_btn_width // 2,
-                            panel_rect.y + panel_height * 0.8,
-                            back_btn_width,
-                            back_btn_height
-                        )
-                        if back_btn_rect.collidepoint(mouse_pos):
-                            self.settings_scene = False
-                            self.current_scene = self.last_scene
-                            self._sync_volume_to_mixer()
-                            continue
-
-                        mute_font_size = int(panel_height * 0.05)
-                        mute_font = self._get_support_chinese_font(mute_font_size)
-                        mute_text = mute_font.render("BGM静音", True, WHITE)
-                        mute_text_rect = mute_text.get_rect(
-                            midleft=(panel_rect.x + panel_width * 0.1, panel_rect.y + panel_height * 0.45)
-                        )
-                        mute_btn_radius = int(slider_height * 1.2)
-                        mute_btn_rect = pygame.Rect(
-                            mute_text_rect.right + 20,
-                            mute_text_rect.centery - mute_btn_radius,
-                            mute_btn_radius * 2,
-                            mute_btn_radius * 2
-                        )
-                        if mute_btn_rect.collidepoint(mouse_pos):
-                            self.bgm_mute = not self.bgm_mute
-                            self._sync_volume_to_mixer()
-                            if self.bgm_loaded:
-                                final_volume = 0 if self.bgm_mute else self.bgm_volume
-                                pygame.mixer.music.set_volume(final_volume)
-                            continue
-
-                    if event.type == pygame.MOUSEMOTION and self.slider_held:
-                        mouse_pos = event.pos
-                        panel_width = int(self.screen_width * 0.5)
-                        panel_height = int(self.screen_height * 0.6)
-                        panel_rect = pygame.Rect(
-                            self.screen_width // 2 - panel_width // 2,
-                            self.screen_height // 2 - panel_height // 2,
-                            panel_width,
-                            panel_height
-                        )
-                        text_placeholder_width = int(panel_width * 0.25)
-                        text_placeholder_x = panel_rect.x + panel_width * 0.1
-                        slider_height = int(panel_height * 0.025)
-                        slider_width = int(panel_width * 0.4)
-                        slider_start_x = text_placeholder_x + text_placeholder_width + 20
-                        slider_bg_rect = pygame.Rect(
-                            slider_start_x,
-                            panel_rect.y + panel_height * 0.3 - slider_height // 2,
-                            slider_width,
-                            slider_height
-                        )
-                        mouse_x = max(slider_bg_rect.x, min(mouse_pos[0], slider_bg_rect.x + slider_width))
-                        new_volume = (mouse_x - slider_bg_rect.x) / slider_width
-                        self.bgm_volume = max(0, min(1, new_volume))
-                        self._sync_volume_to_mixer()
-                        if self.bgm_loaded and not self.bgm_mute:
-                            pygame.mixer.music.set_volume(self.bgm_volume)
-
-                    if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
-                        self.slider_held = False
-
-                # --------------------------
-                # 角色介绍页
-                # --------------------------
-                if self.current_scene == "character_intro" and not self.settings_scene:
-                    self._handle_character_intro_event(event)
-
-                # --------------------------
-                # 剧情交互
-                # --------------------------
+                # ======================
+                # 剧情交互（空格/点击）
+                # ======================
                 if self.current_scene == "story" and not self.settings_scene:
-                    if event.type == pygame.KEYDOWN:
-                        if event.key == pygame.K_SPACE:
-                            self.arrow_color = ARROW_LIGHT
-                            if not self.is_text_complete:
-                                self.current_display_text = self.full_dialogue
-                                self.text_index = len(self.full_dialogue)
-                                self.is_text_complete = True
-                            else:
-                                self._next_story()
-                    elif event.type == pygame.KEYUP:
-                        if event.key == pygame.K_SPACE:
-                            self.arrow_color = ARROW_NORMAL
-                    elif event.type == pygame.MOUSEBUTTONDOWN:
-                        if event.button == 1:
-                            self.arrow_color = ARROW_LIGHT
-                            if not self.is_text_complete:
-                                self.current_display_text = self.full_dialogue
-                                self.text_index = len(self.full_dialogue)
-                                self.is_text_complete = True
-                            else:
-                                self._next_story()
-                    elif event.type == pygame.MOUSEBUTTONUP:
-                        if event.button == 1:
-                            self.arrow_color = ARROW_NORMAL
+                    if event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):
+                        self.arrow_color = ARROW_LIGHT
+                        if not self.is_text_complete:
+                            self.current_display_text = self.full_dialogue
+                            self.text_index = len(self.full_dialogue)
+                            self.is_text_complete = True
+                        else:
+                            self._next_story()
 
-            # 更新打字机
+                    if event.type in (pygame.KEYUP, pygame.MOUSEBUTTONUP):
+                        self.arrow_color = ARROW_NORMAL
+
+            # ======================
+            # 【2】逻辑更新（只放更新，不放绘制）
+            # ======================
+            # 自动记录当前台词到历史（不重复）
+            if self.current_scene == "story" and not self.settings_scene:
+                if current_chapter_story and self.current_story_idx < len(current_chapter_story):
+                    current_line = current_chapter_story[self.current_story_idx]
+                    if not self.dialogue_history or self.dialogue_history[-1] != {
+                        "speaker": current_line["speaker"],
+                        "text": current_line["dialogue"]
+                    }:
+                        self.dialogue_history.append({
+                            "speaker": current_line["speaker"],
+                            "text": current_line["dialogue"]
+                        })
+
+            # 打字机效果更新
             if self.current_scene == "story" and not self.settings_scene:
                 self.update_typer()
 
-            # 绘制界面
+            # ======================
+            # 【3】界面绘制
+            # ======================
             if self.settings_scene:
                 self._draw_settings()
             elif self.welcome_scene:
@@ -1754,12 +1739,112 @@ class GameScene:
                 elif self.current_scene == "story":
                     self._draw_story()
 
+            # 全局：绘制设置按钮
             if not self.settings_scene:
                 self._draw_global_settings_button()
 
+            # ======================
+            # 历史图标（左上角 80×80 + 鼠标悬浮放大）
+            # ======================
+            if self.current_scene == "story":
+                surf = pygame.display.get_surface()
+                mx, my = pygame.mouse.get_pos()
+
+                # 基础尺寸按你写的 80x80
+                base_x = 15
+                base_y = 15
+                base_size = 80
+
+                # 鼠标是否悬浮
+                hist_btn_rect = pygame.Rect(base_x, base_y, base_size, base_size)
+                is_hover = hist_btn_rect.collidepoint((mx, my))
+
+                # 悬浮放大效果
+                icon_size = base_size + 8 if is_hover else base_size
+                draw_x = base_x - (icon_size - base_size) // 2
+                draw_y = base_y - (icon_size - base_size) // 2
+
+                try:
+                    icon = pygame.image.load("assets/icons/history_icon.png").convert_alpha()
+                    icon = pygame.transform.smoothscale(icon, (icon_size, icon_size))
+                    surf.blit(icon, (draw_x, draw_y))
+                except:
+                    # 图片找不到时的兜底按钮
+                    pygame.draw.circle(surf,
+                                       (100, 149, 237) if is_hover else (70, 130, 180),
+                                       (base_x + base_size // 2, base_y + base_size // 2),
+                                       icon_size // 2
+                                       )
+
+            # ======================
+            # 对话历史面板（带边界+裁剪）
+            # ======================
+            if self.show_history and self.current_scene == "story":
+                # 背景遮罩
+                mask = pygame.Surface((self.screen_width, self.screen_height))
+                mask.set_alpha(200)
+                mask.fill((0, 0, 0))
+                surf.blit(mask, (0, 0))
+
+                # 面板位置
+                panel_w = int(self.screen_width * 0.8)
+                panel_h = int(self.screen_height * 0.7)
+                panel_x = (self.screen_width - panel_w) // 2
+                panel_y = (self.screen_height - panel_h) // 2
+                panel_rect = pygame.Rect(panel_x, panel_y, panel_w, panel_h)
+
+                # 内容区域
+                padding = 20
+                content_rect = pygame.Rect(panel_x + padding, panel_y + 70, panel_w - padding * 2, panel_h - 90)
+
+                # 绘制面板
+                pygame.draw.rect(surf, (40, 40, 60), panel_rect, border_radius=15)
+                pygame.draw.rect(surf, (200, 200, 200), panel_rect, 3, border_radius=15)
+
+                # 标题
+                title_font = self._get_support_chinese_font(int(panel_h * 0.08))
+                surf.blit(title_font.render("对话历史", True, (255, 255, 255)), (panel_x + 20, panel_y + 15))
+                tip = self.hint_font.render("点击空白处关闭", True, (180, 180, 180))
+                surf.blit(tip, (panel_x + panel_w - tip.get_width() - 15, panel_y + 30))
+
+                # 计算总高度，限制滚动
+                text_font = self._get_support_chinese_font(int(panel_h * 0.045))
+                line_height = 30
+                total_height = 0
+                for msg in self.dialogue_history:
+                    name_w = text_font.size(f"{msg['speaker']}：")[0]
+                    w, h = text_font.size(msg['text'])
+                    total_height += line_height * ((name_w + w) // (content_rect.width) + 1) + 5
+
+                # 滚动边界
+                max_scroll = max(0, total_height - content_rect.height)
+                self.history_scroll = max(0, min(self.history_scroll, max_scroll))
+
+                # 裁剪绘制
+                surf.set_clip(content_rect)
+                current_y = content_rect.top - self.history_scroll
+                for msg in self.dialogue_history:
+                    name_surf = text_font.render(f"{msg['speaker']}：", True, (255, 200, 100))
+                    surf.blit(name_surf, (content_rect.left, current_y))
+                    name_w = name_surf.get_width()
+                    line = ""
+                    for c in msg["text"]:
+                        if text_font.size(line + c)[0] < content_rect.width - name_w:
+                            line += c
+                        else:
+                            surf.blit(text_font.render(line, True, (255, 255, 255)),
+                                      (content_rect.left + name_w, current_y))
+                            current_y += line_height
+                            line = c
+                    if line:
+                        surf.blit(text_font.render(line, True, (255, 255, 255)),
+                                  (content_rect.left + name_w, current_y))
+                    current_y += line_height + 5
+                surf.set_clip(None)
+
             pygame.display.flip()
 
-        # 退出游戏
+        # 退出
         self.stop_bgm()
         pygame.quit()
         sys.exit()

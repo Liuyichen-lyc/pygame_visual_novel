@@ -19,5 +19,12 @@
         "file_path": "story/chapter_2.json",
         "bgm_path": "assets/bgm/chapter2.mp3",
         "bgm_volume": 0.55
+    },
+    {
+        "chapter_id": "chapter3",
+        "chapter_name": "演出，开始！",
+        "file_path": "story/chapter_3.json",
+        "bgm_path": "assets/bgm/robin_bgm.mp3",
+        "bgm_volume": 0.55
     }
 ]

@@ -1,0 +1,106 @@
+[
+  {
+        "speaker": "星期日",
+        "dialogue": "……",
+        "char_image": "assets/char/char_sunday_suppressed.png",
+        "char_pos": "right"
+  },
+  {
+        "speaker": "穹",
+        "dialogue": "(老日今天很不对劲啊)",
+        "char_image": "assets/char/char_cealus_brainstorm.png",
+        "char_pos": "left"
+  },
+  {
+        "speaker": "穹",
+        "dialogue": "(对了，今天文艺汇演，而且他妹妹好像还要上台演出来着！太兴奋了？)",
+        "char_image": "assets/char/char_cealus_brainstorm.png",
+        "char_pos": "left"
+  },
+  {
+        "speaker": "穹",
+        "dialogue": "走了老日，去礼堂看汇演！",
+        "char_image": "assets/char/char_cealus_happy.png",
+        "char_pos": "left"
+  },
+  {
+        "speaker": "穹",
+        "dialogue": "对了，知更鸟要唱什么歌来着？",
+        "char_image": "assets/char/char_cealus_happy.png",
+        "char_pos": "left",
+        "bg": "assets/bg/bg_hall.jpg"
+  },
+  {
+        "speaker": "星期日",
+        "dialogue": "……",
+        "char_image": "assets/char/char_sunday_suppressed.png",
+        "char_pos": "right"
+  },
+  {
+        "speaker": "穹",
+        "dialogue": "老日啊，你今天没吃错药吧，怎么一句话都不说……还有你衣服里揣的是什么东西鼓鼓囊囊的？",
+        "char_image": "assets/char/char_cealus_brainstorm.png",
+        "char_pos": "left"
+  },
+  {
+        "speaker": "星期日",
+        "dialogue": "……（笑）",
+        "char_image": "assets/char/char_sunday_suppressed.png",
+        "char_pos": "right"
+  },
+  {
+        "speaker": "知更鸟",
+        "dialogue": "We rise together as our destiny unfolds~",
+        "char_image": "",
+        "char_pos": "left",
+        "cg_image": "assets/cg/cg_3.jpg",
+        "cg_mode": "fullscreen"
+  },
+  {
+        "speaker": "星期日",
+        "dialogue": "要来了！",
+        "char_image": "",
+        "char_pos": "left"
+  },
+  {
+        "speaker": "知更鸟",
+        "dialogue": "We glimpse through our eyes~",
+        "char_image": "",
+        "char_pos": "left"
+  },
+  {
+        "speaker": "星期日",
+        "dialogue": "3,2,1!",
+        "char_image": "",
+        "char_pos": "left"
+  },
+  {
+        "speaker": "星期日",
+        "dialogue": "Heads up! The wheels are spinning!",
+        "char_image": "",
+        "char_pos": "left",
+        "cg_image": "assets/cg/cg_3_1.jpg",
+        "cg_mode": "fullscreen",
+        "bgm": "assets/bgm/robin.mp3",
+        "bgm_volume": "0.5"
+  },
+  {
+        "speaker": "知更鸟",
+        "dialogue": "An unending dream!",
+        "char_image": "",
+        "char_pos": "left"
+  },
+  {
+        "speaker": "穹",
+        "dialogue": "……啊？",
+        "char_image": "",
+        "char_pos": "left"
+  },
+  {
+        "speaker": "穹",
+        "dialogue": "万维克顶号了？",
+        "char_image": "",
+        "char_pos": "left"
+  }
+
+]

@@ -48,19 +48,19 @@
         "char_pos": "right"
     },
     {
-    "speaker": "穹",
-    "dialogue": "这是CG",
-    "char_image": "",
-    "char_pos": "left",
-    "cg_image": "assets/cg/cg_test.jpg",
-    "cg_mode": "fullscreen"
-   },
+        "speaker": "穹",
+        "dialogue": "这是CG",
+        "char_image": "",
+        "char_pos": "left",
+        "cg_image": "assets/cg/cg_test.jpg",
+        "cg_mode": "fullscreen"
+    },
     {
-    "speaker": "穹",
-    "dialogue": "这还是CG",
-    "char_image": "",
-    "char_pos": "left",
-    "cg_image": "assets/cg/cg_test1.jpg",
-    "cg_mode": "fullscreen"
-  }
+        "speaker": "穹",
+        "dialogue": "这还是CG",
+        "char_image": "",
+        "char_pos": "left",
+        "cg_image": "assets/cg/cg_test1.jpg",
+        "cg_mode": "fullscreen"
+    }
 ]
